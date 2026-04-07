@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestion Projets Communaux</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #f5f4f0; color: #1a1a19; }
+
+.app { display: flex; flex-direction: column; height: 100vh; }
+
+.topbar {
+  background: white; border-bottom: 0.5px solid #e0dfd8;
+  padding: 10px 16px; display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap; position: sticky; top: 0; z-index: 100;
+}
+.topbar-title { font-size: 15px; font-weight: 600; flex: 1; min-width: 120px; }
+.topbar-title span { color: #0F6E56; }
+.search-box { flex: 2; min-width: 150px; }
+.search-box input {
+  width: 100%; padding: 6px 12px; font-size: 13px;
+  border: 0.5px solid #ccc; border-radius: 8px;
+  background: #f5f4f0;
+}
+.search-box input:focus { outline: none; border-color: #1D9E75; }
+.btn { padding: 7px 16px; font-size: 13px; border-radius: 8px; cursor: pointer; font-weight: 500; border: none; transition: all 0.15s; }
+.btn-primary { background: #1D9E75; color: white; }
+.btn-primary:hover { background: #0F6E56; }
+.btn-ghost { background: white; border: 0.5px solid #ccc; color: #555; }
+.btn-ghost:hover { background: #f5f4f0; }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+.btn-danger { background: #FCEBEB; color: #A32D2D; border: 0.5px solid #F7C1C1; }
+.btn-danger:hover { background: #F7C1C1; }
+
+.layout { display: flex; flex: 1; overflow: hidden; }
+
+.sidebar {
+  width: 200px; min-width: 200px; background: white;
+  border-right: 0.5px solid #e0dfd8; overflow-y: auto; padding: 12px 0;
+}
+.sidebar-header { padding: 4px 14px 8px; font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.06em; }
+.commune-item {
+  padding: 8px 14px; cursor: pointer; font-size: 13px; color: #555;
+  display: flex; align-items: center; justify-content: space-between;
+  transition: all 0.1s; border-left: 3px solid transparent;
+}
+.commune-item:hover { background: #f5f4f0; color: #222; }
+.commune-item.active { background: #E1F5EE; color: #085041; font-weight: 500; border-left-color: #1D9E75; }
+.commune-count { font-size: 11px; background: #f0efea; color: #888; padding: 1px 7px; border-radius: 10px; }
+.commune-item.active .commune-count { background: #1D9E75; color: white; }
+
+.main { flex: 1; overflow-y: auto; padding: 16px; }
+
+.stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.stat-card { background: white; border-radius: 10px; padding: 12px 14px; border: 0.5px solid #e0dfd8; }
+.stat-label { font-size: 11px; color: #888; margin-bottom: 4px; }
+.stat-val { font-size: 22px; font-weight: 600; color: #1a1a19; }
+.stat-val.green { color: #0F6E56; }
+.stat-val.blue { color: #185FA5; }
+.stat-val.amber { color: #BA7517; }
+
+.filter-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+.filter-label { font-size: 12px; color: #888; }
+.status-filter {
+  padding: 4px 12px; font-size: 12px; border-radius: 20px;
+  cursor: pointer; border: 0.5px solid #ccc; background: transparent; color: #555;
+  transition: all 0.1s;
+}
+.status-filter:hover { background: #f5f4f0; }
+.status-filter.active-all { background: #eee; color: #222; border-color: #999; font-weight: 500; }
+.status-filter.active-encours { background: #E6F1FB; color: #185FA5; border-color: #B5D4F4; font-weight: 500; }
+.status-filter.active-planifie { background: #FAEEDA; color: #BA7517; border-color: #FAC775; font-weight: 500; }
+.status-filter.active-termine { background: #E1F5EE; color: #085041; border-color: #9FE1CB; font-weight: 500; }
+.status-filter.active-suspendu { background: #FCEBEB; color: #A32D2D; border-color: #F7C1C1; font-weight: 500; }
+
+.section-title { font-size: 14px; font-weight: 500; color: #222; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.section-cnt { font-size: 12px; color: #999; font-weight: 400; }
+
+.projects-grid { display: flex; flex-direction: column; gap: 8px; }
+
+.project-card {
+  background: white; border: 0.5px solid #e0dfd8;
+  border-radius: 12px; padding: 14px 16px; transition: border-color 0.15s;
+}
+.project-card:hover { border-color: #c0bfb8; }
+
+.card-top { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.card-icon { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.card-info { flex: 1; }
+.card-title { font-size: 14px; font-weight: 500; color: #1a1a19; line-height: 1.3; }
+.card-commune { font-size: 12px; color: #888; margin-top: 2px; }
+.card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+.card-meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 500;
+}
+.badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge-encours { background: #E6F1FB; color: #185FA5; }
+.badge-planifie { background: #FAEEDA; color: #BA7517; }
+.badge-termine { background: #E1F5EE; color: #085041; }
+.badge-suspendu { background: #FCEBEB; color: #A32D2D; }
+
+.card-budget { font-size: 12px; color: #555; }
+.card-date { font-size: 12px; color: #aaa; margin-left: auto; }
+.status-select { font-size: 11px; padding: 3px 6px; border: 0.5px solid #ddd; border-radius: 6px; background: #f9f9f9; cursor: pointer; }
+.card-desc { font-size: 12px; color: #666; line-height: 1.5; margin-top: 10px; padding-top: 10px; border-top: 0.5px solid #eee; }
+.empty-state { text-align: center; padding: 48px 20px; color: #aaa; font-size: 14px; }
+
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.modal {
+  background: white; border-radius: 14px; border: 0.5px solid #ddd;
+  width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; padding: 22px;
+}
+.modal-title { font-size: 15px; font-weight: 600; color: #1a1a19; margin-bottom: 18px; }
+.form-group { margin-bottom: 12px; }
+.form-label { font-size: 12px; color: #666; margin-bottom: 4px; display: block; }
+.form-input {
+  width: 100%; padding: 8px 11px; font-size: 13px;
+  border: 0.5px solid #ccc; border-radius: 8px; background: #f9f9f9; color: #1a1a19;
+}
+.form-input:focus { outline: none; border-color: #1D9E75; background: white; }
+textarea.form-input { resize: vertical; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; padding-top: 14px; border-top: 0.5px solid #eee; }
+
+.scroll-btn {
+  position: fixed; bottom: 20px; right: 20px; width: 38px; height: 38px;
+  background: white; border: 0.5px solid #ccc; border-radius: 50%;
+  cursor: pointer; display: none; align-items: center; justify-content: center;
+  font-size: 16px; color: #666; z-index: 150; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  transition: all 0.15s;
+}
+.scroll-btn:hover { border-color: #1D9E75; color: #1D9E75; }
+.scroll-btn.visible { display: flex; }
+
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: #1a1a19; color: white; padding: 8px 18px; border-radius: 8px;
+  font-size: 13px; z-index: 300; opacity: 0; transition: opacity 0.2s;
+}
+.toast.show { opacity: 1; }
+
+@media (max-width: 600px) {
+  .sidebar { width: 140px; min-width: 140px; }
+  .stats-bar { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="topbar">
+    <div class="topbar-title">Projets <span>Communaux</span></div>
+    <div class="search-box"><input type="text" id="search" placeholder="Rechercher un projet..." oninput="render()"></div>
+    <button class="btn btn-primary" onclick="openModal()">+ Nouveau projet</button>
+  </div>
+  <div class="layout">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="main" id="main" onscroll="checkScroll()"></div>
+  </div>
+</div>
+
+<button class="scroll-btn" id="scrollBtn" onclick="scrollToTop()" title="Retour en haut">↑</button>
+<div id="modalContainer"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+let projects = [
+  { id:1, title:"Réhabilitation de la route principale", commune:"Oujda", status:"En cours", budget:1200000, date:"2024-03", type:"Infrastructure", desc:"Travaux de rénovation et élargissement de la RN17 sur 12 km." },
+  { id:2, title:"Construction d'une école primaire", commune:"Oujda", status:"Terminé", budget:850000, date:"2023-09", type:"Éducation", desc:"École de 12 classes avec terrain de sport et bibliothèque." },
+  { id:3, title:"Parc municipal Al Wifaq", commune:"Oujda", status:"Planifié", budget:450000, date:"2025-01", type:"Urbanisme", desc:"Aménagement d'un espace vert de 5 hectares en centre-ville." },
+  { id:4, title:"Station d'épuration des eaux", commune:"Berkane", status:"En cours", budget:3500000, date:"2024-06", type:"Environnement", desc:"Construction d'une STEP pour 80 000 équivalents habitants." },
+  { id:5, title:"Réseau d'eau potable Quartier Sud", commune:"Berkane", status:"Terminé", budget:620000, date:"2023-05", type:"Infrastructure", desc:"Extension du réseau AEP vers 2000 foyers non desservis." },
+  { id:6, title:"Marché couvert hebdomadaire", commune:"Taourirt", status:"Planifié", budget:780000, date:"2025-04", type:"Commerce", desc:"Construction d'un souk couvert de 3000 m² avec 200 étals." },
+  { id:7, title:"Centre de santé rural", commune:"Taourirt", status:"En cours", budget:920000, date:"2024-02", type:"Santé", desc:"Centre de soins primaires couvrant 15 douars environnants." },
+  { id:8, title:"Électrification solaire douars", commune:"Figuig", status:"Terminé", budget:1100000, date:"2023-11", type:"Énergie", desc:"Installation de panneaux solaires dans 8 douars isolés." },
+  { id:9, title:"Piste rurale Ain Bni Mathar", commune:"Figuig", status:"Suspendu", budget:340000, date:"2024-08", type:"Infrastructure", desc:"Piste de désenclavement suspendue suite à révision budgétaire." },
+  { id:10, title:"Bibliothèque municipale numérique", commune:"Nador", status:"Planifié", budget:560000, date:"2025-06", type:"Éducation", desc:"Médiathèque moderne avec espace coworking et accès internet." },
+  { id:11, title:"Port de pêche artisanale", commune:"Nador", status:"En cours", budget:2200000, date:"2024-01", type:"Économie", desc:"Rénovation et extension du port pour 300 barques de pêche." },
+];
+let nextId = 12;
+let activeCommune = "all";
+let activeStatus = "all";
+let editingId = null;
+
+const icons = {Infrastructure:"🛣️",Éducation:"📚",Urbanisme:"🌳",Environnement:"♻️",Santé:"🏥",Commerce:"🏪",Énergie:"⚡",Économie:"⚓",default:"📋"};
+const iconBg = {Infrastructure:"#E6F1FB",Éducation:"#FAEEDA",Urbanisme:"#E1F5EE",Environnement:"#EAF3DE",Santé:"#FAECE7",Commerce:"#FFF0CC",Énergie:"#FFF0CC",Économie:"#E6F1FB"};
+const statusClass = {"En cours":"badge-encours","Planifié":"badge-planifie","Terminé":"badge-termine","Suspendu":"badge-suspendu"};
+const filterClass = {"all":"active-all","En cours":"active-encours","Planifié":"active-planifie","Terminé":"active-termine","Suspendu":"active-suspendu"};
+
+function getCommunes() {
+  const m = {};
+  projects.forEach(p => { m[p.commune] = (m[p.commune]||0) + 1; });
+  return m;
+}
+
+function getFiltered() {
+  const q = (document.getElementById('search')?.value || '').toLowerCase();
+  return projects.filter(p =>
+    (activeCommune === 'all' || p.commune === activeCommune) &&
+    (activeStatus === 'all' || p.status === activeStatus) &&
+    (p.title.toLowerCase().includes(q) || p.commune.toLowerCase().includes(q) || p.type.toLowerCase().includes(q))
+  );
+}
+
+function fmt(n) {
+  return n >= 1000000 ? (n/1000000).toFixed(2)+' M DH' : (n/1000).toFixed(0)+' K DH';
+}
+
+function renderSidebar() {
+  const communes = getCommunes();
+  let h = `<div class="sidebar-header">Communes</div>
+    <div class="commune-item ${activeCommune==='all'?'active':''}" onclick="setCommune('all')">
+      <span>Toutes</span><span class="commune-count">${projects.length}</span>
+    </div>`;
+  Object.entries(communes).sort().forEach(([c,n]) => {
+    h += `<div class="commune-item ${activeCommune===c?'active':''}" onclick="setCommune('${c}')">
+      <span>${c}</span><span class="commune-count">${n}</span>
+    </div>`;
+  });
+  document.getElementById('sidebar').innerHTML = h;
+}
+
+function renderMain() {
+  const f = getFiltered();
+  const total = projects.length;
+  const encours = projects.filter(p=>p.status==="En cours").length;
+  const termine = projects.filter(p=>p.status==="Terminé").length;
+  const budgetTotal = (projects.reduce((s,p)=>s+p.budget,0)/1000000).toFixed(1);
+
+  let h = `<div class="stats-bar">
+    <div class="stat-card"><div class="stat-label">Total projets</div><div class="stat-val">${total}</div></div>
+    <div class="stat-card"><div class="stat-label">En cours</div><div class="stat-val blue">${encours}</div></div>
+    <div class="stat-card"><div class="stat-label">Terminés</div><div class="stat-val green">${termine}</div></div>
+    <div class="stat-card"><div class="stat-label">Budget total</div><div class="stat-val amber">${budgetTotal} M DH</div></div>
+  </div>`;
+
+  const filters = ["all","En cours","Planifié","Terminé","Suspendu"];
+  const filterLabels = {all:"Tous","En cours":"En cours","Planifié":"Planifié","Terminé":"Terminé","Suspendu":"Suspendu"};
+  h += `<div class="filter-bar"><span class="filter-label">Statut :</span>
+    ${filters.map(s=>`<button class="status-filter ${activeStatus===s?filterClass[s]:''}" onclick="setStatus('${s}')">${filterLabels[s]}</button>`).join('')}
+  </div>`;
+
+  const sectionTitle = activeCommune === 'all' ? 'Tous les projets' : `Projets — ${activeCommune}`;
+  h += `<div class="section-title">${sectionTitle} <span class="section-cnt">${f.length} résultat${f.length>1?'s':''}</span></div>`;
+  h += `<div class="projects-grid">`;
+
+  if (f.length === 0) {
+    h += `<div class="empty-state">Aucun projet trouvé.</div>`;
+  } else {
+    f.forEach(p => {
+      const icon = icons[p.type]||icons.default;
+      const bg = iconBg[p.type]||"#eee";
+      h += `<div class="project-card">
+        <div class="card-top">
+          <div class="card-icon" style="background:${bg}">${icon}</div>
+          <div class="card-info">
+            <div class="card-title">${p.title}</div>
+            <div class="card-commune">${p.commune} &nbsp;·&nbsp; ${p.type}</div>
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-ghost btn-sm" onclick="openModal(${p.id})">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteProject(${p.id})">✕</button>
+          </div>
+        </div>
+        <div class="card-meta">
+          <span class="badge ${statusClass[p.status]||''}"><span class="badge-dot"></span>${p.status}</span>
+          <span class="card-budget">💰 ${fmt(p.budget)}</span>
+          <select class="status-select" onchange="changeStatus(${p.id},this.value)" title="Changer le statut">
+            ${["En cours","Planifié","Terminé","Suspendu"].map(s=>`<option ${p.status===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <span class="card-date">📅 ${p.date}</span>
+        </div>
+        ${p.desc?`<div class="card-desc">${p.desc}</div>`:''}
+      </div>`;
+    });
+  }
+  h += `</div>`;
+  document.getElementById('main').innerHTML = h;
+}
+
+function render() { renderSidebar(); renderMain(); }
+function setCommune(c) { activeCommune=c; render(); }
+function setStatus(s) { activeStatus=s; render(); }
+
+function changeStatus(id, status) {
+  const p = projects.find(x=>x.id===id);
+  if(p){ p.status=status; render(); showToast('Statut mis à jour : '+status); }
+}
+
+function deleteProject(id) {
+  const p = projects.find(x=>x.id===id);
+  if(!p) return;
+  if(!confirm(`Supprimer "${p.title}" ?`)) return;
+  projects = projects.filter(x=>x.id!==id);
+  render();
+  showToast('Projet supprimé');
+}
+
+function openModal(id) {
+  editingId = id||null;
+  const p = id ? projects.find(x=>x.id===id) : null;
+  const communes = [...new Set(projects.map(x=>x.commune))].sort();
+  const types = ["Infrastructure","Éducation","Urbanisme","Environnement","Santé","Commerce","Énergie","Économie"];
+  document.getElementById('modalContainer').innerHTML = `
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <div class="modal-title">${p?'Modifier le projet':'Nouveau projet'}</div>
+        <div class="form-group">
+          <label class="form-label">Titre du projet *</label>
+          <input class="form-input" id="f-title" value="${p?.title||''}" placeholder="Nom du projet">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Commune *</label>
+            <input class="form-input" id="f-commune" value="${p?.commune||''}" list="clist" placeholder="Commune">
+            <datalist id="clist">${communes.map(c=>`<option value="${c}">`).join('')}</datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Type</label>
+            <select class="form-input" id="f-type">${types.map(t=>`<option ${p?.type===t?'selected':''}>${t}</option>`).join('')}</select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Statut</label>
+            <select class="form-input" id="f-status">${["En cours","Planifié","Terminé","Suspendu"].map(s=>`<option ${p?.status===s?'selected':''}>${s}</option>`).join('')}</select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Budget (DH)</label>
+            <input class="form-input" id="f-budget" type="number" value="${p?.budget||''}" placeholder="ex: 500000">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date (AAAA-MM)</label>
+          <input class="form-input" id="f-date" value="${p?.date||''}" placeholder="2024-06">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-input" id="f-desc" rows="3">${p?.desc||''}</textarea>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+          <button class="btn btn-primary" onclick="saveProject()">💾 Enregistrer</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function closeModal() { document.getElementById('modalContainer').innerHTML=''; }
+
+function saveProject() {
+  const title = document.getElementById('f-title').value.trim();
+  const commune = document.getElementById('f-commune').value.trim();
+  if(!title||!commune){ alert('Titre et commune sont requis.'); return; }
+  const data = {
+    title, commune,
+    type: document.getElementById('f-type').value,
+    status: document.getElementById('f-status').value,
+    budget: parseInt(document.getElementById('f-budget').value)||0,
+    date: document.getElementById('f-date').value,
+    desc: document.getElementById('f-desc').value.trim(),
+  };
+  if(editingId) {
+    const idx = projects.findIndex(p=>p.id===editingId);
+    if(idx>=0) projects[idx]={...projects[idx],...data};
+    showToast('Projet modifié');
+  } else {
+    projects.push({id:nextId++,...data});
+    showToast('Projet ajouté');
+  }
+  closeModal(); render();
+}
+
+function checkScroll() {
+  const m = document.getElementById('main');
+  document.getElementById('scrollBtn').classList.toggle('visible', m.scrollTop>150);
+}
+
+function scrollToTop() { document.getElementById('main').scrollTo({top:0,behavior:'smooth'}); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+render();
+</script>
+</body>
+</html>
